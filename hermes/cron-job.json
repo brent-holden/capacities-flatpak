@@ -1,0 +1,8 @@
+{
+  "name": "capacities-flatpak-release",
+  "schedule": "17 3 * * *",
+  "timezone": "America/New_York",
+  "script": "capacities_release.py",
+  "no_agent": true,
+  "deliver": "slack:D0AR75RNS04"
+}
