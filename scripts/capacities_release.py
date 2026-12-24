@@ -20,6 +20,7 @@ from pathlib import Path
 
 FEED_URL = "https://2vks4.upcloudobjects.com/capacities-desktop-app/latest-linux.yml"
 GITHUB_REPO = "brent-holden/capacities-flatpak"
+PAGES_URL = "https://brent-holden.github.io/capacities-flatpak"
 BUNDLE_DIR = Path("/opt/data/capacities-flatpak/dist")
 TOKEN_FILE = Path("/opt/data/capacities/github-token")
 
@@ -103,6 +104,20 @@ def main() -> None:
     if not bundle.is_file() or not marker.is_file():
         return
 
+    try:
+        published_version = fetch(
+            f"{PAGES_URL}/version.txt", timeout=30
+        ).decode("utf-8").strip()
+    except Exception as error:
+        raise RuntimeError(
+            f"GitHub Pages is not serving the Flatpak repository yet: {error}"
+        ) from error
+    if published_version != version:
+        raise RuntimeError(
+            f"GitHub Pages still advertises {published_version!r}, "
+            f"expected {version!r}"
+        )
+
     if release is None:
         release = github_api(
             f"/repos/{GITHUB_REPO}/releases",
@@ -135,7 +150,7 @@ def main() -> None:
 
     print(
         f"Capacities {version} Flatpak published: "
-        f"https://github.com/{GITHUB_REPO}/releases/tag/v{version}"
+        f"{PAGES_URL}/capacities.flatpakref"
     )
 
 
