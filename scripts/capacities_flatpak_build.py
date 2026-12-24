@@ -114,8 +114,10 @@ def main() -> None:
     appimage_url = urllib.parse.urljoin(DOWNLOAD_BASE, appimage_match.group(1))
     expected_sha512 = appimage_match.group(2)
     bundle = DIST / f"Capacities-{version}-x86_64.flatpak"
+    marker = DIST / f".{bundle.name}.complete"
 
     if bundle.is_file():
+        marker.write_text(json.dumps({"version": version, "bundle": str(bundle)}))
         print(json.dumps({"version": version, "bundle": str(bundle), "rebuilt": False}))
         return
 
@@ -165,6 +167,7 @@ def main() -> None:
         cwd=WORK,
     )
 
+    marker.write_text(json.dumps({"version": version, "bundle": str(bundle)}))
     print(json.dumps({"version": version, "bundle": str(bundle), "rebuilt": True}))
 
 

@@ -13,19 +13,20 @@ redistributed.
 
 ## Flow
 
-1. A Hermes cron job runs `scripts/capacities_release.py` every night at
-   03:17 America/New_York.
-2. The script reads
-   `https://2vks4.upcloudobjects.com/capacities-desktop-app/latest-linux.yml`.
-3. If the GitHub Release for that version already has the bundle, the job
-   exits silently.
-4. Otherwise it connects to aurora's host OS through a dedicated forced-
-   command SSH key and runs `scripts/capacities_flatpak_build.py`.
-5. The host builder downloads the AppImage, checks its published SHA-512,
-   builds the Flatpak, and creates a `.flatpak` bundle in the shared
-   `hermes-data` volume.
-6. Hermes uploads the bundle to the GitHub Release and posts the release URL
-   to Slack.
+1. A nightly Hermes cron job runs `scripts/capacities_build_trigger.py` at
+   03:17 America/New_York. It reads
+   `https://2vks4.upcloudobjects.com/capacities-desktop-app/latest-linux.yml`
+   and exits silently if the GitHub Release already has that version.
+2. If a build is needed, it connects to aurora's host OS through a dedicated
+   forced-command SSH key and starts `scripts/capacities_flatpak_build.py`
+   in the background. Hermes cron jobs have a three-minute limit, so the
+   long build must not run inside the cron process.
+3. The host builder downloads the AppImage, checks its published SHA-512,
+   builds the Flatpak, and creates a `.flatpak` bundle plus a `.complete`
+   marker in the shared `hermes-data` volume.
+4. A second Hermes cron job runs `scripts/capacities_release.py` every 15
+   minutes. It stays silent until the marker exists, then uploads the bundle
+   to the GitHub Release and posts the release URL to Slack.
 
 No GitHub Actions are involved, and the laptop does not need to be online.
 
@@ -54,12 +55,17 @@ wanted.
 
 ## Files
 
-- `scripts/capacities_release.py` - Hermes cron entry point. Uses the
-  `GITHUB_TOKEN` already present in the Hermes environment. No token is
-  stored in this repository.
+- `scripts/capacities_build_trigger.py` - nightly Hermes job that starts the
+  background build. Reads a GitHub token from
+  `/opt/data/capacities/github-token` on the Hermes volume, with
+  `GITHUB_TOKEN` as a fallback. No token is stored in this repository.
+- `scripts/capacities_release.py` - short Hermes publish job that uploads a
+  completed bundle to GitHub Releases.
 - `scripts/capacities_flatpak_build.py` - host-side builder. Uses the
   `flatpak` and `flatpak-builder` packages on aurora.
-- `hermes/cron-job.json` - the Hermes schedule and delivery settings.
+- `scripts/capacities_flatpak_build_async.sh` - forced-command wrapper that
+  starts the host build in the background and returns immediately.
+- `hermes/cron-job.json` - the Hermes schedules and delivery settings.
 
 ## Host setup
 
@@ -76,8 +82,14 @@ The same directory is visible in the Hermes container as:
 /opt/data/capacities-flatpak
 ```
 
-The forced-command SSH key only permits the host build script. Hermes cannot
-use it for a general shell on aurora.
+The forced-command SSH key only permits the background build wrapper. Hermes
+cannot use it for a general shell on aurora. Install the wrapper alongside the
+builder:
+
+```sh
+install -m755 scripts/capacities_flatpak_build_async.sh \
+  ~/.local/bin/capacities-flatpak-build-async
+```
 
 Required host packages:
 
