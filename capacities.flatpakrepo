@@ -1,0 +1,7 @@
+[Flatpak Repo]
+Title=Capacities
+Url=https://brent-holden.github.io/capacities-flatpak/repo/
+Homepage=https://github.com/brent-holden/capacities-flatpak
+Comment=Unofficial Capacities Flatpak repository
+DefaultBranch=master
+GPGKey=mDMEay1p+xYJKwYBBAHaRw8BAQdAgiezgrbwM88k5WZ+/OipF+oy+k4TE3ZJNy3lvOvwQf60GkNhcGFjaXRpZXMgRmxhdHBhayBTaWduaW5niJMEExYKADsWIQS+5jF9+1EGmFlN/VgDE1Kc/dRVKgUCay1p+wIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRADE1Kc/dRVKvxIAQC0//Xu0KS9PS2Piiq6ZsmopTLXKhK9pbxjv4y3vWtXWAEAyqeh/ndfsNXA+k479kxeUnAkn2zlGgRc6rRNa451EAw=
